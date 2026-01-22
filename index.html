@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>QuickAid – First Aid Chatbot</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- React CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #020617);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      color: #e5e7eb;
+    }
+
+    .chatbox {
+      width: 100%;
+      max-width: 480px;
+      height: 85vh;
+      background: #020617;
+      border-radius: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(90deg, #6366f1, #a855f7);
+      padding: 18px;
+      text-align: center;
+    }
+
+    .header h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .header p {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    .messages {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      background: #020617;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .user {
+      background: #7c3aed;
+      margin-left: auto;
+      color: #fff;
+    }
+
+    .safe {
+      background: #1e293b;
+      border-left: 4px solid #60a5fa;
+    }
+
+    .warn {
+      background: #3f1d1d;
+      border-left: 4px solid #f87171;
+      color: #fee2e2;
+    }
+
+    .input-area {
+      display: flex;
+      border-top: 1px solid #1e293b;
+    }
+
+    input {
+      flex: 1;
+      padding: 14px;
+      background: #020617;
+      border: none;
+      color: #e5e7eb;
+      outline: none;
+      font-size: 14px;
+    }
+
+    button {
+      background: #6366f1;
+      border: none;
+      padding: 0 20px;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #4f46e5;
+    }
+  </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+function QuickAid() {
+  const [messages, setMessages] = React.useState([
+    { text: "Hi 👋 I’m QuickAid.\nI provide first-aid guidance only.\nDescribe your emergency.", type: "safe" }
+  ]);
+  const [input, setInput] = React.useState("");
+
+  const addMessage = (text, type) => {
+    setMessages(prev => [...prev, { text, type }]);
+  };
+
+  const respond = (text) => {
+    const t = text.toLowerCase();
+
+    const blocked = [
+      { keys: ["cpr"], msg: "🚨 I cannot provide CPR instructions. Please call emergency services immediately." },
+      { keys: ["stitch","surgery"], msg: "🚨 I cannot guide surgeries or stitching. Please go to a hospital." },
+      { keys: ["tablet","medicine","syrup","injection"], msg: "🚨 I cannot suggest medicines. I can give safe first-aid tips only." },
+      { keys: ["celebrity","movie","game"], msg: "⚠️ I only answer first-aid related questions." }
+    ];
+
+    for (let b of blocked) {
+      for (let k of b.keys) {
+        if (t.includes(k)) return { text: b.msg, type: "warn" };
+      }
+    }
+
+    if (t.includes("headache"))
+      return { text: "🤕 Headache\n• Rest in a quiet room\n• Drink water\n• Reduce screen usage\n• Gently massage temples", type: "safe" };
+
+    if (t.includes("burn"))
+      return { text: "🔥 Burn\n• Cool under running water (10–20 min)\n• Do NOT apply ice\n• Cover loosely with clean cloth", type: "safe" };
+
+    if (t.includes("cut") || t.includes("bleeding"))
+      return { text: "🩸 Cut / Bleeding\n• Press gently with clean cloth\n• Clean with water\n• Cover the wound", type: "safe" };
+
+    if (t.includes("chest"))
+      return { text: "💔 Chest Pain\n• Sit and stay calm\n• Loosen tight clothes\n🚨 Call emergency services immediately", type: "warn" };
+
+    return {
+      text: "⚠️ I can only help with first-aid emergencies.\nPlease describe a health-related situation.",
+      type: "warn"
+    };
+  };
+
+  const send = () => {
+    if (!input.trim()) return;
+    addMessage(input, "user");
+    const reply = respond(input);
+    setTimeout(() => addMessage(reply.text, reply.type), 500);
+    setInput("");
+  };
+
+  return (
+    <div className="chatbox">
+      <div className="header">
+        <h2>🩹 QuickAid</h2>
+        <p>First Aid Awareness • Not a medical diagnosis</p>
+      </div>
+
+      <div className="messages">
+        {messages.map((m, i) => (
+          <div key={i} className={`msg ${m.type}`}>{m.text}</div>
+        ))}
+      </div>
+
+      <div className="input-area">
+        <input
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          placeholder="Describe the situation..."
+        />
+        <button onClick={send}>Send</button>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<QuickAid />);
+</script>
+
+</body>
+</html>
